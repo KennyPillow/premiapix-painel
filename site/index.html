@@ -13,7 +13,7 @@
   color-scheme: light;
   --paper:#ECEFF3; --panel:#FFFFFF; --ink:#1B2333; --muted:#5E6878; --faint:#8A93A3; --line:#D5DAE1; --line-2:#E6E9EE;
   --ganho:#0B7A57; --ganho-bg:#E2F3EC; --perto:#A86A0C; --perto-bg:#FBF0DC; --perda:#BE3327; --perda-bg:#FBE6E3;
-  --tom:#3D5AFE; --pp:#C0399F; --sem:#8A93A3;
+  --tom:#3D5AFE; --pp:#C0399F; --disp:#0E8FA8; --sem:#8A93A3;
   --gasto-bar:#C9D0DA; --volta-bar:#1B2333;
   --foco:#3D5AFE;
 }
@@ -22,7 +22,7 @@
     color-scheme: dark;
     --paper:#11151C; --panel:#181E28; --ink:#E7EAF0; --muted:#9AA3B2; --faint:#6F7889; --line:#2A3241; --line-2:#222936;
     --ganho:#3FC48F; --ganho-bg:#12301F; --perto:#E4A93A; --perto-bg:#33270F; --perda:#F07A6E; --perda-bg:#3A1A17;
-    --tom:#7C8CFF; --pp:#E06BC4; --sem:#6F7889;
+    --tom:#7C8CFF; --pp:#E06BC4; --disp:#35B6CE; --sem:#6F7889;
     --gasto-bar:#323B4B; --volta-bar:#E7EAF0;
     --foco:#7C8CFF;
   }
@@ -66,11 +66,12 @@ button, input, select { font:inherit; color:inherit; }
 .filtros-in { max-width:1260px; margin:0 auto; padding:10px 24px; display:flex; flex-wrap:wrap; gap:10px 22px; align-items:center; }
 .grupo { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
 .grupo > .rot { font-size:12.5px; color:var(--muted); }
-.seg { display:inline-flex; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:3px; gap:2px; }
+.seg { display:inline-flex; flex-wrap:wrap; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:3px; gap:2px; }
 .seg button { border:0; background:none; padding:6px 11px; border-radius:7px; cursor:pointer; font-size:13.5px; font-weight:600; color:var(--muted); display:inline-flex; align-items:center; gap:6px; }
 .seg button[aria-pressed="true"] { background:var(--ink); color:var(--panel); }
 .dot { width:9px; height:9px; border-radius:50%; display:inline-block; flex:none; }
-.dot.tom { background:var(--tom); } .dot.pp { background:var(--pp); } .dot.sem { background:var(--sem); }
+.dot.tom { background:var(--tom); } .dot.pp { background:var(--pp); } .dot.sem { background:var(--sem); } .dot.disp-c { background:var(--disp); }
+#app.so-disparo main > section:not(#sec-disp), #app.so-disparo .so-meta { display:none; }
 .chips { display:flex; flex-wrap:wrap; gap:5px; }
 .chip { border:1px solid var(--line); background:var(--panel); border-radius:8px; padding:5px 9px; cursor:pointer; font-size:13.5px; font-weight:600; line-height:1.15; text-align:center; min-width:52px; }
 .chip small { display:block; font-weight:500; font-size:11px; color:var(--muted); }
@@ -256,15 +257,16 @@ details.como ul { margin:10px 0 0; padding-left:18px; display:grid; gap:4px; max
           <button type="button" data-conta="todas">Todas</button>
           <button type="button" data-conta="Tom"><span class="dot tom"></span>Tom</button>
           <button type="button" data-conta="PremiaPix"><span class="dot pp"></span>PremiaPix</button>
+          <button type="button" data-conta="Disparo"><span class="dot disp-c"></span>Disparo</button>
         </div>
       </div>
-      <div class="grupo">
+      <div class="grupo so-meta">
         <span class="rot" id="rot-dias">Dias</span>
         <div class="chips" role="group" aria-labelledby="rot-dias" id="f-dias"></div>
         <button class="link" type="button" id="dias-todos">todos</button>
         <button class="link" type="button" id="dias-ultimo">só o último</button>
       </div>
-      <div class="grupo">
+      <div class="grupo so-meta">
         <span class="rot" id="rot-modo">Ver</span>
         <div class="seg" role="group" aria-labelledby="rot-modo" id="f-modo">
           <button type="button" data-modo="somado">Somado</button>
@@ -288,7 +290,7 @@ details.como ul { margin:10px 0 0; padding-left:18px; display:grid; gap:4px; max
     <section aria-labelledby="t-disp" id="sec-disp" hidden>
       <header>
         <h2 id="t-disp">Disparos</h2>
-        <p>Vendas do link de afiliado próprio dos disparos. Ficam à parte: não entram no resultado das contas Meta e não mudam com os filtros de conta e dia.</p>
+        <p>Vendas do link de afiliado próprio dos disparos. Ficam à parte: não entram no resultado das contas Meta. O total é do período inteiro, sem quebra por dia.</p>
       </header>
       <div id="disparos"></div>
     </section>
@@ -469,6 +471,7 @@ details.como ul { margin:10px 0 0; padding-left:18px; display:grid; gap:4px; max
   // ---------- desenho ----------
   function desenhar() {
     const D = estado.D;
+    if (estado.conta === 'Disparo' && !(D.p.disparos || []).length) estado.conta = 'todas';
     if (!estado.dias) estado.dias = D.comVenda.slice(-1);
     estado.dias = estado.dias.filter((d) => D.comVenda.includes(d)).sort();
     if (!estado.dias.length && D.comVenda.length) estado.dias = D.comVenda.slice(-1);
@@ -482,11 +485,17 @@ details.como ul { margin:10px 0 0; padding-left:18px; display:grid; gap:4px; max
       return el('button', { type: 'button', class: 'chip', 'data-dia': d, 'aria-pressed': String(estado.dias.includes(d)), disabled: tem ? null : '', title: tem ? null : 'Vendas da Play55 deste dia ainda não copiadas' }, dd(d), el('small', {}, tem ? semana(d) : 'sem venda'));
     }));
 
+    $('app').classList.toggle('so-disparo', estado.conta === 'Disparo');
+    blocoDisparos();
+    if (estado.conta === 'Disparo') {
+      $('frescor').textContent = 'Dados dos disparos: ' + D.p.disparos.map(periodoDisp).join(', ');
+      return;
+    }
+
     const S = somar(D, estado.dias, estado.conta);
     $('t-res-per').textContent = '· ' + rotuloPeriodo(estado.dias) + (estado.conta === 'todas' ? '' : ' · ' + CONTAS[estado.conta].nome);
     blocoResultado(S);
     blocoContas();
-    blocoDisparos();
     blocoMapa(S);
     graficoDias();
     tabelaCampanhas(S);
@@ -576,7 +585,7 @@ details.como ul { margin:10px 0 0; padding-left:18px; display:grid; gap:4px; max
   const resDisp = (d) => d.gasto == null ? null : r2(d.comissao - d.gasto);
   function blocoDisparos() {
     const ds = estado.D.p.disparos || [];
-    $('sec-disp').hidden = !ds.length;
+    $('sec-disp').hidden = !ds.length || estado.conta === 'Tom' || estado.conta === 'PremiaPix';
     $('disparos').replaceChildren(...ds.map((d) => {
       const res = resDisp(d), sem = res == null;
       return el('div', { class: 'painel disp' },
@@ -742,11 +751,21 @@ details.como ul { margin:10px 0 0; padding-left:18px; display:grid; gap:4px; max
   }
 
   // ---------- relatório ----------
+  const tabDisp = (ds, tab) => tab(['Período', 'Link', 'Pedidos', 'Vendido', 'Comissão', 'Gasto', 'Resultado'],
+    ds.map((d) => { const r = resDisp(d); return [periodoDisp(d), d.pdv_code, int(d.confirmados), brl(d.vendido), brl(d.comissao), d.gasto == null ? 'não informado' : brl(d.gasto), r == null ? 'pendente' : { t: sinal(r), c: corRes(r) }]; }));
   function relatorio(tipo) {
-    const D = estado.D, conta = estado.conta === 'todas' ? 'Tom + PremiaPix' : CONTAS[estado.conta].nome;
+    const D = estado.D, conta = CONTAS[estado.conta] ? CONTAS[estado.conta].nome : 'Tom + PremiaPix';
     const blocos = tipo === 'separado' ? estado.dias.map((d) => [d]) : [estado.dias];
     const R = $('relatorio'); R.replaceChildren();
     const tab = (cab, linhas) => el('table', {}, el('thead', {}, el('tr', {}, cab.map((c, i) => el('th', { class: i < 2 ? 'l' : null }, c)))), el('tbody', {}, linhas.map((l) => el('tr', {}, l.map((v, i) => typeof v === 'object' && v && !v.nodeType ? el('td', { class: v.c }, v.t) : el('td', { class: i < 2 ? 'l' : null }, v))))));
+    if (estado.conta === 'Disparo') {
+      const ds = D.p.disparos;
+      R.append(el('h1', {}, 'Relatório PremiaPix · Disparos'),
+        el('p', { class: 'rp-sub' }, 'Vendas Play55 do link dos disparos (comissão de 40%) · emitido em ' + new Date().toLocaleString('pt-BR')),
+        tabDisp(ds, tab),
+        el('ul', {}, ds.filter((d) => d.gasto != null).map((d) => el('li', {}, periodoDisp(d) + ': ' + d.disparos + (d.disparos === 1 ? ' disparo' : ' disparos') + ' a ' + brl0(d.custo_por_disparo) + ' cada' + (resDisp(d) < 0 ? '. Para empatar faltaram ' + brl0(-resDisp(d) / TAXA) + ' em vendas.' : '. Os disparos se pagaram.')))));
+      fecharMenu(); setTimeout(() => window.print(), 50); return;
+    }
     blocos.forEach((dias) => {
       const S = somar(D, dias, estado.conta), o = S.tot;
       const sec = el('div', { class: tipo === 'separado' ? 'rp-dia' : null });
@@ -781,8 +800,7 @@ details.como ul { margin:10px 0 0; padding-left:18px; display:grid; gap:4px; max
       }
       const ds = D.p.disparos || [];
       if (tipo === 'somado' && estado.conta === 'todas' && ds.length) {
-        sec.append(el('h2', {}, 'Disparos (à parte, fora dos totais acima)'), tab(['Período', 'Link', 'Pedidos', 'Vendido', 'Comissão', 'Gasto', 'Resultado'],
-          ds.map((d) => { const r = resDisp(d); return [periodoDisp(d), d.pdv_code, int(d.confirmados), brl(d.vendido), brl(d.comissao), d.gasto == null ? 'não informado' : brl(d.gasto), r == null ? 'pendente' : { t: sinal(r), c: corRes(r) }]; })));
+        sec.append(el('h2', {}, 'Disparos (à parte, fora dos totais acima)'), tabDisp(ds, tab));
       }
       sec.append(el('p', { class: 'rp-rod' }, 'Gasto copiado da Meta em ' + quando(D.p.meta_em || D.p.gerado_em) + '; vendas copiadas do painel de parceiro Play55 em ' + quando(D.p.play55 && D.p.play55.atualizado_em) + '. Comissão = 40% do vendido; resultado = comissão − gasto.'));
       R.append(sec);
@@ -804,7 +822,7 @@ details.como ul { margin:10px 0 0; padding-left:18px; display:grid; gap:4px; max
   $('busca').addEventListener('input', (e) => { estado.busca = e.target.value; tabelaCampanhas(somar(estado.D, estado.dias, estado.conta)); });
   const menu = $('menu-relatorio'), bRel = $('btn-relatorio');
   const fecharMenu = () => { menu.hidden = true; bRel.setAttribute('aria-expanded', 'false'); };
-  bRel.addEventListener('click', () => { const abrir = menu.hidden; menu.hidden = !abrir; bRel.setAttribute('aria-expanded', String(abrir)); if (abrir) menu.querySelector('button').focus(); });
+  bRel.addEventListener('click', () => { if (estado.conta === 'Disparo') return relatorio('somado'); const abrir = menu.hidden; menu.hidden = !abrir; bRel.setAttribute('aria-expanded', String(abrir)); if (abrir) menu.querySelector('button').focus(); });
   menu.addEventListener('click', (e) => { const b = e.target.closest('button[data-rel]'); if (b) relatorio(b.dataset.rel); });
   document.addEventListener('click', (e) => { if (!menu.hidden && !e.target.closest('.acoes')) fecharMenu(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { fecharMenu(); esconderDica(); } });
