@@ -12,7 +12,9 @@ const meta = readFileSync(arq('dados-locais/meta.tsv'), 'utf8').split(/\r?\n/).f
 });
 const dia = JSON.parse(readFileSync(arq('dados-locais/play55_dia.json'), 'utf8'));
 const utm = JSON.parse(readFileSync(arq('dados-locais/play55_utm.json'), 'utf8'));
+// disparos: link de afiliado próprio, total por período (sem quebra por dia). gasto null = ainda não informado.
+const disparos = JSON.parse(readFileSync(arq('dados-locais/disparos.json'), 'utf8'));
 const agora = new Date().toISOString();
-const pacote = { gerado_em: agora, meta_em: process.env.META_EM || agora, avisos: [], meta, play55: { atualizado_em: process.env.PLAY55_EM || agora, dia, utm } };
+const pacote = { gerado_em: agora, meta_em: process.env.META_EM || agora, avisos: [], meta, play55: { atualizado_em: process.env.PLAY55_EM || agora, dia, utm }, disparos };
 writeFileSync(arq('site/dados.enc.json'), JSON.stringify(await cifrar(pacote, senha)));
-console.log(`OK: ${meta.length} linhas Meta (${new Set(meta.map((m) => m.data)).size} dias), ${dia.length} dias Play55, ${utm.length} linhas UTM`);
+console.log(`OK: ${meta.length} linhas Meta (${new Set(meta.map((m) => m.data)).size} dias), ${dia.length} dias Play55, ${utm.length} linhas UTM, ${disparos.length} período(s) de disparo`);

@@ -114,6 +114,8 @@ section > header p { font-size:13px; color:var(--muted); max-width:72ch; }
 .conta .res { font-size:30px; font-weight:800; font-variation-settings:"wdth" 82; line-height:1; }
 .conta dl { margin:0; display:grid; grid-template-columns:auto 1fr; gap:4px 14px; font-size:13.5px; }
 .conta dt { color:var(--muted); } .conta dd { margin:0; text-align:right; font-variant-numeric:tabular-nums; font-weight:600; }
+.disp { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,2fr); overflow:hidden; }
+.disp + .disp { margin-top:14px; }
 .conta .rodape { font-size:12.5px; color:var(--muted); }
 .conta.apagada { opacity:.45; }
 .tag { display:inline-flex; align-items:center; gap:5px; font-size:12px; font-weight:700; padding:3px 8px; border-radius:999px; white-space:nowrap; }
@@ -180,7 +182,7 @@ details.como ul { margin:10px 0 0; padding-left:18px; display:grid; gap:4px; max
 
 @media (max-width: 1100px) { .mapa { grid-template-columns:1fr; } .listas { grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); } }
 @media (max-width: 900px) {
-  .veredito { grid-template-columns:1fr; }
+  .veredito, .disp { grid-template-columns:1fr; }
   .v-hero { border-right:0; border-bottom:1px solid var(--line); }
 }
 @media (max-width: 560px) {
@@ -290,6 +292,14 @@ details.como ul { margin:10px 0 0; padding-left:18px; display:grid; gap:4px; max
       <div class="contas" id="contas"></div>
     </section>
 
+    <section aria-labelledby="t-disp" id="sec-disp" hidden>
+      <header>
+        <h2 id="t-disp">Disparos</h2>
+        <p>Vendas do link de afiliado próprio dos disparos. Ficam à parte: não entram no resultado das contas Meta e não mudam com os filtros de conta e dia.</p>
+      </header>
+      <div id="disparos"></div>
+    </section>
+
     <section aria-labelledby="t-mapa">
       <header>
         <h2 id="t-mapa">Onde ganha, onde perde</h2>
@@ -354,6 +364,7 @@ details.como ul { margin:10px 0 0; padding-left:18px; display:grid; gap:4px; max
         <li>Retorno: comissão ÷ gasto. 100% é o empate. ROAS bruto: vendido ÷ gasto (empate em 2,5).</li>
         <li>Para empatar: quanto ainda faltou vender para a comissão cobrir o gasto.</li>
         <li>A campanha "TESTE V1 | 35-44 | FEED FB" foi renomeada para "TESTE V1+V5 | 35-44 | FEED + STORIES FB"; as vendas das duas somam juntas.</li>
+        <li>Disparos: total do período copiado do link próprio na Play55, sem quebra por dia. O resultado aparece quando o gasto for informado.</li>
         <li>Compras pixel: compras que a Meta atribui aos anúncios. Só a conta Tom tem pixel de compra disparando.</li>
       </ul>
     </details>
@@ -474,6 +485,7 @@ details.como ul { margin:10px 0 0; padding-left:18px; display:grid; gap:4px; max
     $('t-res-per').textContent = '· ' + rotuloPeriodo(estado.dias) + (estado.conta === 'todas' ? '' : ' · ' + CONTAS[estado.conta].nome);
     blocoResultado(S);
     blocoContas();
+    blocoDisparos();
     blocoMapa(S);
     graficoDias();
     tabelaCampanhas(S);
@@ -555,6 +567,28 @@ details.como ul { margin:10px 0 0; padding-left:18px; display:grid; gap:4px; max
           el('dt', {}, 'ROAS bruto'), el('dd', {}, x2(o.roas)),
           el('dt', {}, 'Faltou vender p/ empatar'), el('dd', {}, o.falta ? brl0(o.falta) : '—')),
         el('p', { class: 'rodape' }, fora ? 'Fora do filtro de conta.' : o.n + ' campanha' + (o.n === 1 ? '' : 's') + ' com gasto · ' + int(o.pedidos) + ' pedidos'));
+    }));
+  }
+
+  // ---------- disparos (link próprio, total por período) ----------
+  const periodoDisp = (d) => dd(d.de) + ' a ' + dd(d.ate);
+  const resDisp = (d) => d.gasto == null ? null : r2(d.comissao - d.gasto);
+  function blocoDisparos() {
+    const ds = estado.D.p.disparos || [];
+    $('sec-disp').hidden = !ds.length;
+    $('disparos').replaceChildren(...ds.map((d) => {
+      const res = resDisp(d), sem = res == null;
+      return el('div', { class: 'painel disp' },
+        el('div', { class: 'v-hero' },
+          el('div', {}, el('p', { class: 'rot' }, (sem ? 'Comissão dos disparos, ' : 'Resultado dos disparos, ') + periodoDisp(d)),
+            el('p', { class: 'grande ' + (sem ? '' : corRes(res)) }, sem ? brl(d.comissao) : sinal(res))),
+          el('p', { class: 'frase' }, sem ? ['Ainda falta descontar o gasto. Os disparos dão lucro se tiverem custado menos de ', el('b', {}, brl(d.comissao)), '.']
+            : 'Voltou ' + pct(d.gasto > 0 ? d.comissao / d.gasto : null) + ' do gasto em comissão.')),
+        el('div', { class: 'kpis' },
+          kpi('Gasto dos disparos', sem ? 'Não informado' : brl(d.gasto), sem ? 'Resultado pendente' : null, sem ? 'muted' : ''),
+          kpi('Vendido na Play55', brl(d.vendido), 'Ticket ' + brl(d.ticket)),
+          kpi('Comissão (40%)', brl(d.comissao), 'Link ' + d.pdv_code),
+          kpi('Pedidos confirmados', int(d.confirmados), 'de ' + int(d.pedidos) + ' pedidos (' + pct(d.confirmados / d.pedidos) + ')')));
     }));
   }
 
@@ -743,6 +777,11 @@ details.como ul { margin:10px 0 0; padding-left:18px; display:grid; gap:4px; max
       if (dias.length > 1) {
         sec.append(el('h2', {}, 'Por dia'), tab(['Dia', '', 'Gasto', 'Vendido', 'Comissão', 'Resultado', 'Voltou', 'ROAS'],
           dias.map((d) => { const t = somar(D, [d], estado.conta).tot; return [dd(d) + ' ' + semana(d), '', brl(t.gasto), brl(t.vendido), brl(t.comissao), { t: sinal(t.resultado), c: corRes(t.resultado) }, pct(t.retorno), x2(t.roas)]; })));
+      }
+      const ds = D.p.disparos || [];
+      if (tipo === 'somado' && estado.conta === 'todas' && ds.length) {
+        sec.append(el('h2', {}, 'Disparos (à parte, fora dos totais acima)'), tab(['Período', 'Link', 'Pedidos', 'Vendido', 'Comissão', 'Gasto', 'Resultado'],
+          ds.map((d) => { const r = resDisp(d); return [periodoDisp(d), d.pdv_code, int(d.confirmados), brl(d.vendido), brl(d.comissao), d.gasto == null ? 'não informado' : brl(d.gasto), r == null ? 'pendente' : { t: sinal(r), c: corRes(r) }]; })));
       }
       sec.append(el('p', { class: 'rp-rod' }, 'Gasto copiado da Meta em ' + quando(D.p.meta_em || D.p.gerado_em) + '; vendas copiadas do painel de parceiro Play55 em ' + quando(D.p.play55 && D.p.play55.atualizado_em) + '. Comissão = 40% do vendido; resultado = comissão − gasto.'));
       R.append(sec);
