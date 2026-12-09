@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { cifrar, decifrar } from './cripto.mjs';
 
 const SENHA = process.env.PAINEL_SENHA;
-const TOKEN = process.env.META_TOKEN;
+const TOKEN = (process.env.META_TOKEN || '').trim().replace(/^['"]|['"]$/g, '');
 const VERSAO = process.env.GRAPH_VERSION || 'v23.0';
 if (!SENHA) { console.error('Falta o secret PAINEL_SENHA.'); process.exit(1); }
 
@@ -51,4 +51,4 @@ if (existsSync(arq)) play55 = await decifrar(JSON.parse(readFileSync(arq, 'utf8'
 const pacote = { gerado_em: new Date().toISOString(), avisos, meta, play55 };
 writeFileSync(new URL('../site/dados.enc.json', import.meta.url), JSON.stringify(await cifrar(pacote, SENHA)));
 console.log(`OK: ${meta.length} linhas da Meta, ${play55.dia.length} dias da Play55, avisos: ${avisos.length}`);
-if (TOKEN && avisos.length === CONTAS.length) process.exit(1);
+if (TOKEN && avisos.length === CONTAS.length) console.error('::warning::Meta não respondeu; página publicada com aviso.');
