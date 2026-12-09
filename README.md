@@ -1,9 +1,10 @@
 # Painel PremiaPix — gasto Meta × vendas Play55
 
-Página: GitHub Pages deste repositório (pede senha).
+Página: https://kennypillow.github.io/premiapix-painel/ (pede senha).
 
-- **Gasto da Meta** (contas PremiaPix e PremiaPix | Tom): a Action `Atualizar painel` puxa de hora em hora pela Graph API.
-- **Vendas da Play55**: o painel de parceiro não tem API; o Claude copia D-1 (ou o dia) quando pedido e grava `data/play55.enc.json`.
-- Todos os dados publicados são cifrados (AES-GCM, chave derivada da senha). Sem a senha o arquivo não diz nada.
+Atualização manual (D-1 ou o dia), feita pelo Claude quando pedido:
+1. Gasto da Meta das contas PremiaPix e PremiaPix | Tom → `dados-locais/meta.tsv`.
+2. Vendas e UTMs do painel de parceiro da Play55 → `dados-locais/play55_dia.json` e `play55_utm.json`.
+3. `node scripts/dados.mjs` cifra tudo em `site/dados.enc.json` (AES-GCM, chave derivada da senha); commit e push publicam no Pages.
 
-Secrets do repositório: `PAINEL_SENHA` (senha do painel) e `META_TOKEN` (token com `ads_read` nas duas contas).
+`dados-locais/` e `.senha.txt` ficam só na máquina. Os dias vão acumulando e a página deixa escolher um dia ou o acumulado.

@@ -40,6 +40,12 @@ details { color:var(--muted); font-size:13px; } summary { cursor:pointer; }
 #login input { font:inherit; padding:10px 12px; border-radius:8px; border:1px solid var(--line); background:var(--bg); color:var(--fg); }
 #erro { color:var(--bad); font-size:13px; min-height:1em; margin:0; }
 [hidden] { display:none !important; }
+.seletor { display:flex; align-items:center; gap:10px; margin-bottom:14px; flex-wrap:wrap; }
+.seletor label { font-size:13px; color:var(--muted); }
+.seletor select { font:inherit; padding:7px 10px; border-radius:8px; border:1px solid var(--line); background:var(--panel); color:var(--fg); }
+#tb-dias tr.clicavel { cursor:pointer; }
+#tb-dias tr.clicavel:hover td { background:var(--bg); }
+#tb-dias tr.sel td { font-weight:600; }
 </style>
 </head>
 <body>
@@ -68,15 +74,13 @@ details { color:var(--muted); font-size:13px; } summary { cursor:pointer; }
   <div id="avisos"></div>
 
   <section>
-    <h2>Último dia com vendas da Play55 — <span id="d1-data"></span></h2>
-    <p class="sub">Vendas do painel de parceiro da Play55 (pdv_code=premia). Gasto somado das contas PremiaPix e PremiaPix | Tom no mesmo dia.</p>
+    <div class="seletor">
+      <label for="sel-dia">Período</label>
+      <select id="sel-dia"></select>
+    </div>
+    <h2>Resultado — <span id="d1-data"></span></h2>
+    <p class="sub">Vendas do painel de parceiro da Play55 (pdv_code=premia). Gasto somado das contas PremiaPix e PremiaPix | Tom no mesmo período. Só entram dias que já têm vendas da Play55 copiadas.</p>
     <div class="cards" id="cards-d1"></div>
-  </section>
-
-  <section>
-    <h2>Hoje até agora — gasto Meta (<span id="hoje-data"></span>)</h2>
-    <p class="sub">O gasto da Meta é puxado sozinho de hora em hora.</p>
-    <div class="cards" id="cards-hoje"></div>
   </section>
 
   <section>
@@ -90,7 +94,7 @@ details { color:var(--muted); font-size:13px; } summary { cursor:pointer; }
 
   <section>
     <h2>Por dia</h2>
-    <p class="sub">Gasto deste mês nas duas contas. Dias sem dado da Play55 ainda não foram copiados.</p>
+    <p class="sub">Gasto deste mês nas duas contas. Clique num dia com vendas para ver o detalhe dele. Dias sem dado da Play55 ainda não foram copiados.</p>
     <div class="wrap"><table>
       <thead><tr><th class="l">Dia</th><th>Gasto Tom</th><th>Gasto PremiaPix</th><th>Gasto total</th><th>Vendido Play55</th><th>Pedidos</th><th>Comissão</th><th>Resultado</th><th>ROAS real</th><th>Compras pixel</th></tr></thead>
       <tbody id="tb-dias"></tbody>
@@ -100,7 +104,7 @@ details { color:var(--muted); font-size:13px; } summary { cursor:pointer; }
   <details>
     <summary>Como os números são calculados</summary>
     <ul>
-      <li>Gasto: valor investido nas contas PremiaPix e PremiaPix | Tom, puxado da Meta de hora em hora.</li>
+      <li>Gasto: valor investido nas contas PremiaPix e PremiaPix | Tom, copiado da Meta pelo Claude a cada atualização.</li>
       <li>Vendido e pedidos: totais do painel de parceiro da Play55 (pedidos confirmados), copiados pelo Claude quando pedido.</li>
       <li>ROAS real: vendido na Play55 ÷ gasto das duas contas. Empate em 2,50 (comissão de 40%).</li>
       <li>Resultado: comissão informada pela Play55 menos o gasto.</li>
@@ -183,14 +187,25 @@ details { color:var(--muted); font-size:13px; } summary { cursor:pointer; }
         resultado: v ? r2(v.comissao - gasto) : null, roas: v && gasto > 0 ? r2(v.vendido / gasto) : null, compras_pixel: o.compras_pixel };
     }).sort((a, b) => b.data.localeCompare(a.data));
 
-    // último dia com Play55
-    const ult = v55.map((x) => x.data).sort().pop();
-    const d1 = dias.find((d) => d.data === ult);
-    $('d1-data').textContent = dia(ult); $('camp-data').textContent = dia(ult);
+    // período selecionado: um dia com Play55 ou todos (acumulado)
+    const comVendas = v55.map((x) => x.data).sort().reverse();
+    const sel = $('sel-dia');
+    if (!estado.dia || (estado.dia !== 'todos' && !comVendas.includes(estado.dia))) estado.dia = comVendas[0] || null;
+    sel.replaceChildren(...(comVendas.length > 1 ? [['todos', 'Todos os dias com vendas (' + comVendas.length + ' dias)']] : []).concat(comVendas.map((d) => [d, dia(d)])).map(([v, t]) => {
+      const o = document.createElement('option'); o.value = v; o.textContent = t; o.selected = v === estado.dia; return o;
+    }));
+    const diasSel = estado.dia === 'todos' ? comVendas : (estado.dia ? [estado.dia] : []);
+    const rotulo = estado.dia === 'todos' ? dia(comVendas[comVendas.length - 1]) + ' a ' + dia(comVendas[0]) + ' (acumulado)' : dia(estado.dia);
+    $('d1-data').textContent = rotulo; $('camp-data').textContent = rotulo;
+
+    const linhasSel = dias.filter((d) => diasSel.includes(d.data));
+    const tot = (f) => r2(linhasSel.reduce((s, d) => s + (d[f] || 0), 0));
+    const d1 = linhasSel.length ? { gasto: tot('gasto'), gasto_tom: tot('gasto_tom'), gasto_premiapix: tot('gasto_premiapix'), vendido: tot('vendido'), pedidos: tot('pedidos'), comissao: tot('comissao') } : null;
     if (d1) {
+      d1.resultado = r2(d1.comissao - d1.gasto); d1.roas = d1.gasto > 0 ? r2(d1.vendido / d1.gasto) : null;
       const lead = $('lead'); lead.replaceChildren();
       const b = (t, cls) => { const e = document.createElement('b'); e.textContent = t; if (cls) e.className = cls; return e; };
-      lead.append('Em ', b(dia(d1.data)), ', as duas contas gastaram ', b(brl(d1.gasto)), ' e a Play55 registrou ', b(brl(d1.vendido)),
+      lead.append('Em ', b(rotulo), ', as duas contas gastaram ', b(brl(d1.gasto)), ' e a Play55 registrou ', b(brl(d1.vendido)),
         ' em vendas: ROAS real de ', b(x2(d1.roas), corRoas(d1.roas)), ' (' + (d1.roas >= EMPATE ? 'acima' : 'abaixo') + ' do empate de ' + x2(EMPATE) + ') e resultado de ',
         b(brl(d1.resultado), corSinal(d1.resultado)), ' depois da comissão.');
       $('cards-d1').replaceChildren(
@@ -199,30 +214,20 @@ details { color:var(--muted); font-size:13px; } summary { cursor:pointer; }
         card('ROAS real (vendido ÷ gasto)', x2(d1.roas), corRoas(d1.roas), 'Empate com comissão de 40%: ' + x2(EMPATE)),
         card('Resultado (comissão − gasto)', brl(d1.resultado), corSinal(d1.resultado), 'Comissão ' + brl(d1.comissao)));
     } else {
-      $('lead').textContent = 'Ainda não há dia com vendas da Play55 e gasto da Meta juntos.';
+      $('lead').textContent = 'Ainda não há dia com vendas da Play55 copiadas.';
       $('cards-d1').replaceChildren();
     }
 
-    // hoje
-    const hoje = meta.map((r) => r.data).sort().pop();
-    const soma = (rows, f) => rows.filter((r) => r.data === hoje).reduce((s, r) => s + r[f], 0);
-    $('hoje-data').textContent = dia(hoje);
-    $('cards-hoje').replaceChildren(
-      card('Gasto (2 contas)', brl(r2(soma(meta, 'gasto')))),
-      card('PremiaPix | Tom', brl(r2(soma(tom, 'gasto')))),
-      card('PremiaPix', brl(r2(soma(pp, 'gasto')))),
-      card('Compras no pixel', int(soma(meta, 'compras_pixel')), '', 'Só a conta Tom tem pixel de compra funcionando.'));
-
-    // por campanha
+    // por campanha, no período
     const camp = new Map(), porNome = new Map();
-    for (const r of meta.filter((x) => x.data === ult)) {
+    for (const r of meta.filter((x) => diasSel.includes(x.data))) {
       if (!camp.has(r.campanha_id)) camp.set(r.campanha_id, { campanha: r.campanha, conta: r.conta, gasto: 0, compras_pixel: 0, pedidos: 0, vendido: 0 });
       const o = camp.get(r.campanha_id); o.gasto += r.gasto; o.compras_pixel += r.compras_pixel; porNome.set(r.campanha, r.campanha_id);
     }
-    for (const u of utm.filter((x) => x.data === ult)) {
+    for (const u of utm.filter((x) => diasSel.includes(x.data))) {
       const c = String(u.utm_campaign || '');
       let k = porNome.get(c) || (camp.has(c) ? c : null);
-      if (!k) { k = 'utm:' + (c || '(vazio)'); if (!camp.has(k)) camp.set(k, { campanha: c ? 'Campanha ' + c + ' (sem gasto no dia)' : 'Sem campanha na UTM (orgânico ou outro link)', conta: '—', gasto: 0, compras_pixel: 0, pedidos: 0, vendido: 0 }); }
+      if (!k) { k = 'utm:' + (c || '(vazio)'); if (!camp.has(k)) camp.set(k, { campanha: c ? 'Campanha ' + c + ' (sem gasto no período)' : 'Sem campanha na UTM (orgânico ou outro link)', conta: '—', gasto: 0, compras_pixel: 0, pedidos: 0, vendido: 0 }); }
       const o = camp.get(k); o.pedidos += u.pedidos; o.vendido += u.valor;
     }
     const campRows = [...camp.values()].map((o) => ({ ...o, gasto: r2(o.gasto), roas: o.gasto > 0 ? r2(o.vendido / o.gasto) : null }))
@@ -235,18 +240,24 @@ details { color:var(--muted); font-size:13px; } summary { cursor:pointer; }
       { k: 'data', cls: 'l', f: dia }, { k: 'gasto_tom', f: brl }, { k: 'gasto_premiapix', f: brl }, { k: 'gasto', f: brl },
       { k: 'vendido', f: brl }, { k: 'pedidos', f: int }, { k: 'comissao', f: brl }, { k: 'resultado', f: brl, cor: corSinal },
       { k: 'roas', f: x2, cor: corRoas }, { k: 'compras_pixel', f: int }], 'Sem gasto neste mês.');
+    [...$('tb-dias').rows].forEach((tr, i) => {
+      const d = dias[i]; if (!d || d.vendido == null) return;
+      tr.classList.add('clicavel'); tr.dataset.dia = d.data;
+      if (diasSel.includes(d.data)) tr.classList.add('sel');
+    });
 
-    $('info-meta').textContent = 'Gasto Meta puxado em ' + quando(p.gerado_em);
+    $('info-meta').textContent = 'Gasto Meta copiado em ' + quando(p.meta_em || p.gerado_em);
     $('info-play55').textContent = 'Play55 copiada em ' + quando(p.play55 && p.play55.atualizado_em);
     $('avisos').replaceChildren(...(p.avisos || []).map((t) => { const d = document.createElement('div'); d.className = 'aviso'; d.textContent = t; return d; }));
   }
 
+  const estado = { dia: null, pacote: null };
   let senhaAtual = sessionStorage.getItem('pp_senha');
   async function abrir(senha) {
     const p = await carregar(senha);
     senhaAtual = senha; sessionStorage.setItem('pp_senha', senha);
     $('login').hidden = true; $('painel').hidden = false;
-    desenhar(p);
+    estado.pacote = p; desenhar(p);
   }
   $('form-senha').addEventListener('submit', async (e) => {
     e.preventDefault(); $('erro').textContent = '';
@@ -255,9 +266,11 @@ details { color:var(--muted); font-size:13px; } summary { cursor:pointer; }
   });
   $('btn-atualizar').addEventListener('click', async () => {
     const b = $('btn-atualizar'); b.disabled = true; b.textContent = 'Recarregando…';
-    try { desenhar(await carregar(senhaAtual)); } catch (err) { alert(err.message); }
+    try { estado.pacote = await carregar(senhaAtual); desenhar(estado.pacote); } catch (err) { alert(err.message); }
     b.disabled = false; b.textContent = 'Recarregar dados';
   });
+  $('sel-dia').addEventListener('change', (e) => { estado.dia = e.target.value; desenhar(estado.pacote); });
+  $('tb-dias').addEventListener('click', (e) => { const tr = e.target.closest('tr.clicavel'); if (tr) { estado.dia = tr.dataset.dia; desenhar(estado.pacote); window.scrollTo({ top: 0, behavior: 'smooth' }); } });
   if (senhaAtual) abrir(senhaAtual).catch(() => sessionStorage.removeItem('pp_senha'));
 })();
 </script>
