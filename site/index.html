@@ -185,6 +185,7 @@ details.como ul { margin:10px 0 0; padding-left:18px; display:grid; gap:4px; max
   .veredito, .disp { grid-template-columns:1fr; }
   .v-hero { border-right:0; border-bottom:1px solid var(--line); }
 }
+@media (max-width: 760px) { .filtros { position:static; } }
 @media (max-width: 560px) {
   .topo, .filtros-in, main { padding-left:14px; padding-right:14px; }
   .kpis { grid-template-columns:1fr; }
@@ -284,20 +285,20 @@ details.como ul { margin:10px 0 0; padding-left:18px; display:grid; gap:4px; max
       <div id="bloco-res"></div>
     </section>
 
-    <section aria-labelledby="t-contas">
-      <header>
-        <h2 id="t-contas">Por conta</h2>
-        <p>Vendas ligadas à conta pela UTM: nome da campanha (Tom) ou ID da campanha (PremiaPix). Vendas sem campanha reconhecida ficam à parte.</p>
-      </header>
-      <div class="contas" id="contas"></div>
-    </section>
-
     <section aria-labelledby="t-disp" id="sec-disp" hidden>
       <header>
         <h2 id="t-disp">Disparos</h2>
         <p>Vendas do link de afiliado próprio dos disparos. Ficam à parte: não entram no resultado das contas Meta e não mudam com os filtros de conta e dia.</p>
       </header>
       <div id="disparos"></div>
+    </section>
+
+    <section aria-labelledby="t-contas">
+      <header>
+        <h2 id="t-contas">Por conta</h2>
+        <p>Vendas ligadas à conta pela UTM: nome da campanha (Tom) ou ID da campanha (PremiaPix). Vendas sem campanha reconhecida ficam à parte.</p>
+      </header>
+      <div class="contas" id="contas"></div>
     </section>
 
     <section aria-labelledby="t-mapa">
@@ -820,11 +821,8 @@ details.como ul { margin:10px 0 0; padding-left:18px; display:grid; gap:4px; max
     try { await abrir($('senha').value); }
     catch (err) { $('erro').textContent = err.name === 'OperationError' ? 'Senha incorreta.' : err.message; }
   });
-  $('btn-atualizar').addEventListener('click', async () => {
-    const b = $('btn-atualizar'); b.disabled = true; b.textContent = 'Recarregando…';
-    try { estado.D = preparar(await carregar(senhaAtual)); desenhar(); } catch (err) { alert(err.message); }
-    b.disabled = false; b.textContent = 'Recarregar dados';
-  });
+  // recarrega a página inteira para trazer dados e versão nova do painel (a senha fica na sessão)
+  $('btn-atualizar').addEventListener('click', () => location.reload());
   if (senhaAtual) abrir(senhaAtual).catch(() => sessionStorage.removeItem('pp_senha'));
 })();
 </script>
