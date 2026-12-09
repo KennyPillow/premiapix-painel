@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>PremiaPix — Gasto Meta × Vendas Play55</title>
+<style>
+:root { --bg:#f6f5f2; --panel:#fff; --fg:#1d1d1b; --muted:#6b6a65; --line:#e3e1db; --ok:#1f7a4d; --bad:#b3261e; --accent:#1d1d1b; }
+@media (prefers-color-scheme: dark) { :root { --bg:#161615; --panel:#1f1f1d; --fg:#ecebe6; --muted:#9d9b94; --line:#33322f; --ok:#5fc48f; --bad:#f2827a; --accent:#ecebe6; } }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width:1180px; margin:0 auto; padding:28px 20px 60px; display:flex; flex-direction:column; gap:32px; }
+h1 { font:400 28px/1.2 Georgia, "Times New Roman", serif; margin:0; }
+h2 { font-size:17px; font-weight:600; margin:0 0 4px; }
+.sub { color:var(--muted); font-size:13px; margin:0 0 14px; }
+.lead { color:var(--muted); max-width:75ch; margin:8px 0 0; }
+.lead b { color:var(--fg); font-weight:600; }
+.head { display:flex; flex-wrap:wrap; justify-content:space-between; gap:16px; align-items:flex-start; }
+.acoes { display:flex; flex-direction:column; align-items:flex-end; gap:6px; }
+button { font:inherit; padding:8px 14px; border-radius:8px; border:1px solid var(--line); background:var(--panel); color:var(--fg); cursor:pointer; }
+button:hover { border-color:var(--muted); }
+.meta-info { color:var(--muted); font-size:12px; text-align:right; }
+.cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:12px; }
+.card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px; display:flex; flex-direction:column; gap:4px; min-width:0; }
+.label { font-size:12px; color:var(--muted); }
+.num { font:400 28px/1.15 Georgia, "Times New Roman", serif; font-variant-numeric:tabular-nums; }
+.note { font-size:12px; color:var(--muted); }
+.ok { color:var(--ok); } .bad { color:var(--bad); }
+.wrap { overflow-x:auto; border:1px solid var(--line); border-radius:10px; background:var(--panel); }
+table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+th, td { padding:8px 12px; text-align:right; border-bottom:1px solid var(--line); white-space:nowrap; }
+th { font-size:12px; font-weight:600; color:var(--muted); }
+th.l, td.l { text-align:left; } td.w { white-space:normal; min-width:240px; }
+tbody tr:last-child td { border-bottom:0; }
+.aviso { background:var(--panel); border:1px solid var(--bad); color:var(--bad); border-radius:10px; padding:10px 14px; font-size:13px; }
+details { color:var(--muted); font-size:13px; } summary { cursor:pointer; }
+#login { min-height:80vh; display:flex; align-items:center; justify-content:center; }
+#login form { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:28px; display:flex; flex-direction:column; gap:12px; width:min(360px, 100%); }
+#login input { font:inherit; padding:10px 12px; border-radius:8px; border:1px solid var(--line); background:var(--bg); color:var(--fg); }
+#erro { color:var(--bad); font-size:13px; min-height:1em; margin:0; }
+[hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<div id="login">
+  <form id="form-senha">
+    <h1>Painel PremiaPix</h1>
+    <p class="sub" style="margin:0">Digite a senha do painel.</p>
+    <input id="senha" type="password" autocomplete="current-password" placeholder="Senha" required>
+    <button type="submit">Entrar</button>
+    <p id="erro"></p>
+  </form>
+</div>
+
+<main id="painel" hidden>
+  <header class="head">
+    <div>
+      <h1>PremiaPix — gasto Meta × vendas Play55</h1>
+      <p class="lead" id="lead"></p>
+    </div>
+    <div class="acoes">
+      <button type="button" id="btn-atualizar">Recarregar dados</button>
+      <span class="meta-info" id="info-meta"></span>
+      <span class="meta-info" id="info-play55"></span>
+    </div>
+  </header>
+  <div id="avisos"></div>
+
+  <section>
+    <h2>Último dia com vendas da Play55 — <span id="d1-data"></span></h2>
+    <p class="sub">Vendas do painel de parceiro da Play55 (pdv_code=premia). Gasto somado das contas PremiaPix e PremiaPix | Tom no mesmo dia.</p>
+    <div class="cards" id="cards-d1"></div>
+  </section>
+
+  <section>
+    <h2>Hoje até agora — gasto Meta (<span id="hoje-data"></span>)</h2>
+    <p class="sub">O gasto da Meta é puxado sozinho de hora em hora.</p>
+    <div class="cards" id="cards-hoje"></div>
+  </section>
+
+  <section>
+    <h2>Por campanha — <span id="camp-data"></span></h2>
+    <p class="sub">Pedidos e valores da Play55 ligados à campanha pela UTM: nome da campanha (conta Tom) ou ID da campanha (conta PremiaPix).</p>
+    <div class="wrap"><table>
+      <thead><tr><th class="l">Campanha</th><th class="l">Conta</th><th>Gasto</th><th>Compras pixel</th><th>Pedidos Play55</th><th>Vendido Play55</th><th>ROAS real</th></tr></thead>
+      <tbody id="tb-camp"></tbody>
+    </table></div>
+  </section>
+
+  <section>
+    <h2>Por dia</h2>
+    <p class="sub">Gasto deste mês nas duas contas. Dias sem dado da Play55 ainda não foram copiados.</p>
+    <div class="wrap"><table>
+      <thead><tr><th class="l">Dia</th><th>Gasto Tom</th><th>Gasto PremiaPix</th><th>Gasto total</th><th>Vendido Play55</th><th>Pedidos</th><th>Comissão</th><th>Resultado</th><th>ROAS real</th><th>Compras pixel</th></tr></thead>
+      <tbody id="tb-dias"></tbody>
+    </table></div>
+  </section>
+
+  <details>
+    <summary>Como os números são calculados</summary>
+    <ul>
+      <li>Gasto: valor investido nas contas PremiaPix e PremiaPix | Tom, puxado da Meta de hora em hora.</li>
+      <li>Vendido e pedidos: totais do painel de parceiro da Play55 (pedidos confirmados), copiados pelo Claude quando pedido.</li>
+      <li>ROAS real: vendido na Play55 ÷ gasto das duas contas. Empate em 2,50 (comissão de 40%).</li>
+      <li>Resultado: comissão informada pela Play55 menos o gasto.</li>
+      <li>Compras pixel: compras que a Meta atribui aos anúncios; a conta PremiaPix não tem pixel de compra disparando.</li>
+    </ul>
+  </details>
+</main>
+
+<script>
+(() => {
+  const EMPATE = 2.5;
+  const $ = (id) => document.getElementById(id);
+  const brl = (v) => v == null ? '—' : v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const int = (v) => v == null ? '—' : Math.round(v).toLocaleString('pt-BR');
+  const x2 = (v) => v == null ? '—' : v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const dia = (s) => { const p = String(s || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] : '—'; };
+  const quando = (iso) => iso ? new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
+  const r2 = (v) => Math.round(v * 100) / 100;
+  const corRoas = (v) => v == null ? '' : v >= EMPATE ? 'ok' : 'bad';
+  const corSinal = (v) => v == null ? '' : v >= 0 ? 'ok' : 'bad';
+
+  const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  async function decifrar(env, senha) {
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(senha), 'PBKDF2', false, ['deriveKey']);
+    const k = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: unb64(env.salt), iterations: env.iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(env.iv) }, k, unb64(env.ct));
+    return JSON.parse(new TextDecoder().decode(pt));
+  }
+  async function carregar(senha) {
+    const r = await fetch('dados.enc.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) throw new Error('Não achei os dados do painel (' + r.status + ').');
+    return decifrar(await r.json(), senha);
+  }
+
+  function card(rotulo, valor, cls, nota) {
+    const d = document.createElement('div'); d.className = 'card';
+    const a = document.createElement('span'); a.className = 'label'; a.textContent = rotulo;
+    const b = document.createElement('span'); b.className = 'num ' + (cls || ''); b.textContent = valor;
+    d.append(a, b);
+    if (nota) { const c = document.createElement('span'); c.className = 'note'; c.textContent = nota; d.append(c); }
+    return d;
+  }
+  function linhas(tb, rows, cols, vazio) {
+    if (!rows.length) {
+      const tr = document.createElement('tr'); const td = document.createElement('td');
+      td.colSpan = cols.length; td.className = 'l'; td.style.color = 'var(--muted)'; td.textContent = vazio;
+      tr.append(td); tb.replaceChildren(tr); return;
+    }
+    tb.replaceChildren(...rows.map((r) => {
+      const tr = document.createElement('tr');
+      for (const c of cols) {
+        const td = document.createElement('td');
+        const v = r[c.k];
+        td.textContent = c.f ? c.f(v) : (v == null ? '—' : String(v));
+        td.className = [c.cls || '', c.cor ? c.cor(v) : ''].join(' ').trim();
+        tr.append(td);
+      }
+      return tr;
+    }));
+  }
+
+  function desenhar(p) {
+    const meta = p.meta || [];
+    const tom = meta.filter((r) => r.conta === 'Tom');
+    const pp = meta.filter((r) => r.conta === 'PremiaPix');
+    const v55 = (p.play55 && p.play55.dia) || [];
+    const utm = (p.play55 && p.play55.utm) || [];
+
+    // por dia
+    const porDia = new Map();
+    const pega = (d) => { if (!porDia.has(d)) porDia.set(d, { gasto_tom: 0, gasto_premiapix: 0, compras_pixel: 0 }); return porDia.get(d); };
+    for (const r of tom) { const o = pega(r.data); o.gasto_tom += r.gasto; o.compras_pixel += r.compras_pixel; }
+    for (const r of pp) { const o = pega(r.data); o.gasto_premiapix += r.gasto; o.compras_pixel += r.compras_pixel; }
+    const vendas = new Map(v55.map((x) => [x.data, x]));
+    for (const x of v55) pega(x.data);
+    const dias = [...porDia.entries()].map(([data, o]) => {
+      const v = vendas.get(data); const gasto = r2(o.gasto_tom + o.gasto_premiapix);
+      return { data, gasto_tom: r2(o.gasto_tom), gasto_premiapix: r2(o.gasto_premiapix), gasto,
+        vendido: v ? v.vendido : null, pedidos: v ? v.confirmados : null, comissao: v ? v.comissao : null,
+        resultado: v ? r2(v.comissao - gasto) : null, roas: v && gasto > 0 ? r2(v.vendido / gasto) : null, compras_pixel: o.compras_pixel };
+    }).sort((a, b) => b.data.localeCompare(a.data));
+
+    // último dia com Play55
+    const ult = v55.map((x) => x.data).sort().pop();
+    const d1 = dias.find((d) => d.data === ult);
+    $('d1-data').textContent = dia(ult); $('camp-data').textContent = dia(ult);
+    if (d1) {
+      const lead = $('lead'); lead.replaceChildren();
+      const b = (t, cls) => { const e = document.createElement('b'); e.textContent = t; if (cls) e.className = cls; return e; };
+      lead.append('Em ', b(dia(d1.data)), ', as duas contas gastaram ', b(brl(d1.gasto)), ' e a Play55 registrou ', b(brl(d1.vendido)),
+        ' em vendas: ROAS real de ', b(x2(d1.roas), corRoas(d1.roas)), ' (' + (d1.roas >= EMPATE ? 'acima' : 'abaixo') + ' do empate de ' + x2(EMPATE) + ') e resultado de ',
+        b(brl(d1.resultado), corSinal(d1.resultado)), ' depois da comissão.');
+      $('cards-d1').replaceChildren(
+        card('Gasto Meta (2 contas)', brl(d1.gasto), '', 'Tom ' + brl(d1.gasto_tom) + ' · PremiaPix ' + brl(d1.gasto_premiapix)),
+        card('Vendido na Play55', brl(d1.vendido), '', int(d1.pedidos) + ' pedidos confirmados'),
+        card('ROAS real (vendido ÷ gasto)', x2(d1.roas), corRoas(d1.roas), 'Empate com comissão de 40%: ' + x2(EMPATE)),
+        card('Resultado (comissão − gasto)', brl(d1.resultado), corSinal(d1.resultado), 'Comissão ' + brl(d1.comissao)));
+    } else {
+      $('lead').textContent = 'Ainda não há dia com vendas da Play55 e gasto da Meta juntos.';
+      $('cards-d1').replaceChildren();
+    }
+
+    // hoje
+    const hoje = meta.map((r) => r.data).sort().pop();
+    const soma = (rows, f) => rows.filter((r) => r.data === hoje).reduce((s, r) => s + r[f], 0);
+    $('hoje-data').textContent = dia(hoje);
+    $('cards-hoje').replaceChildren(
+      card('Gasto (2 contas)', brl(r2(soma(meta, 'gasto')))),
+      card('PremiaPix | Tom', brl(r2(soma(tom, 'gasto')))),
+      card('PremiaPix', brl(r2(soma(pp, 'gasto')))),
+      card('Compras no pixel', int(soma(meta, 'compras_pixel')), '', 'Só a conta Tom tem pixel de compra funcionando.'));
+
+    // por campanha
+    const camp = new Map(), porNome = new Map();
+    for (const r of meta.filter((x) => x.data === ult)) {
+      if (!camp.has(r.campanha_id)) camp.set(r.campanha_id, { campanha: r.campanha, conta: r.conta, gasto: 0, compras_pixel: 0, pedidos: 0, vendido: 0 });
+      const o = camp.get(r.campanha_id); o.gasto += r.gasto; o.compras_pixel += r.compras_pixel; porNome.set(r.campanha, r.campanha_id);
+    }
+    for (const u of utm.filter((x) => x.data === ult)) {
+      const c = String(u.utm_campaign || '');
+      let k = porNome.get(c) || (camp.has(c) ? c : null);
+      if (!k) { k = 'utm:' + (c || '(vazio)'); if (!camp.has(k)) camp.set(k, { campanha: c ? 'Campanha ' + c + ' (sem gasto no dia)' : 'Sem campanha na UTM (orgânico ou outro link)', conta: '—', gasto: 0, compras_pixel: 0, pedidos: 0, vendido: 0 }); }
+      const o = camp.get(k); o.pedidos += u.pedidos; o.vendido += u.valor;
+    }
+    const campRows = [...camp.values()].map((o) => ({ ...o, gasto: r2(o.gasto), roas: o.gasto > 0 ? r2(o.vendido / o.gasto) : null }))
+      .sort((a, b) => (b.gasto - a.gasto) || (b.vendido - a.vendido));
+    linhas($('tb-camp'), campRows, [
+      { k: 'campanha', cls: 'l w' }, { k: 'conta', cls: 'l' }, { k: 'gasto', f: brl }, { k: 'compras_pixel', f: int },
+      { k: 'pedidos', f: int }, { k: 'vendido', f: brl }, { k: 'roas', f: x2, cor: corRoas }], 'Ainda não há UTMs da Play55 copiadas.');
+
+    linhas($('tb-dias'), dias, [
+      { k: 'data', cls: 'l', f: dia }, { k: 'gasto_tom', f: brl }, { k: 'gasto_premiapix', f: brl }, { k: 'gasto', f: brl },
+      { k: 'vendido', f: brl }, { k: 'pedidos', f: int }, { k: 'comissao', f: brl }, { k: 'resultado', f: brl, cor: corSinal },
+      { k: 'roas', f: x2, cor: corRoas }, { k: 'compras_pixel', f: int }], 'Sem gasto neste mês.');
+
+    $('info-meta').textContent = 'Gasto Meta puxado em ' + quando(p.gerado_em);
+    $('info-play55').textContent = 'Play55 copiada em ' + quando(p.play55 && p.play55.atualizado_em);
+    $('avisos').replaceChildren(...(p.avisos || []).map((t) => { const d = document.createElement('div'); d.className = 'aviso'; d.textContent = t; return d; }));
+  }
+
+  let senhaAtual = sessionStorage.getItem('pp_senha');
+  async function abrir(senha) {
+    const p = await carregar(senha);
+    senhaAtual = senha; sessionStorage.setItem('pp_senha', senha);
+    $('login').hidden = true; $('painel').hidden = false;
+    desenhar(p);
+  }
+  $('form-senha').addEventListener('submit', async (e) => {
+    e.preventDefault(); $('erro').textContent = '';
+    try { await abrir($('senha').value); }
+    catch (err) { $('erro').textContent = err.name === 'OperationError' ? 'Senha incorreta.' : err.message; }
+  });
+  $('btn-atualizar').addEventListener('click', async () => {
+    const b = $('btn-atualizar'); b.disabled = true; b.textContent = 'Recarregando…';
+    try { desenhar(await carregar(senhaAtual)); } catch (err) { alert(err.message); }
+    b.disabled = false; b.textContent = 'Recarregar dados';
+  });
+  if (senhaAtual) abrir(senhaAtual).catch(() => sessionStorage.removeItem('pp_senha'));
+})();
+</script>
+</body>
+</html>
