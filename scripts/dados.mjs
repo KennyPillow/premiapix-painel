@@ -12,8 +12,9 @@ const meta = readFileSync(arq('dados-locais/meta.tsv'), 'utf8').split(/\r?\n/).f
 });
 const dia = JSON.parse(readFileSync(arq('dados-locais/play55_dia.json'), 'utf8'));
 const utm = JSON.parse(readFileSync(arq('dados-locais/play55_utm.json'), 'utf8'));
-// disparos: link de afiliado próprio, total por período (sem quebra por dia). gasto null = ainda não informado.
-const disparos = JSON.parse(readFileSync(arq('dados-locais/disparos.json'), 'utf8'));
+// disparos: link de afiliado próprio, total por período (sem quebra por dia). gasto = disparos × custo_por_disparo (null se faltar um dos dois).
+const disparos = JSON.parse(readFileSync(arq('dados-locais/disparos.json'), 'utf8'))
+  .map((d) => ({ ...d, gasto: d.disparos && d.custo_por_disparo ? d.disparos * d.custo_por_disparo : null }));
 const agora = new Date().toISOString();
 const pacote = { gerado_em: agora, meta_em: process.env.META_EM || agora, avisos: [], meta, play55: { atualizado_em: process.env.PLAY55_EM || agora, dia, utm }, disparos };
 writeFileSync(arq('site/dados.enc.json'), JSON.stringify(await cifrar(pacote, senha)));
