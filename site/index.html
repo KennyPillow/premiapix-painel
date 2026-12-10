@@ -255,6 +255,7 @@ details.como ul { margin:10px 0 0; padding-left:18px; display:grid; gap:4px; max
         <span class="rot" id="rot-conta">Conta</span>
         <div class="seg" role="group" aria-labelledby="rot-conta" id="f-conta">
           <button type="button" data-conta="todas">Todas</button>
+          <button type="button" data-conta="ads">Todas Ads</button>
           <button type="button" data-conta="Tom"><span class="dot tom"></span>Tom</button>
           <button type="button" data-conta="PremiaPix"><span class="dot pp"></span>PremiaPix</button>
           <button type="button" data-conta="Disparo"><span class="dot disp-c"></span>Disparo</button>
@@ -436,9 +437,12 @@ details.como ul { margin:10px 0 0; padding-left:18px; display:grid; gap:4px; max
     return { p, meta, v55, vendas, porId, todos, comVenda: todos.filter((d) => diasVenda.has(d)) };
   }
 
+  // 'ads' soma o mesmo que 'todas'; só esconde os disparos
+  const juntas = (conta) => conta === 'todas' || conta === 'ads';
+
   // soma num conjunto de dias e conta
   function somar(D, dias, conta) {
-    const set = new Set(dias), ok = (c) => conta === 'todas' || c === conta;
+    const set = new Set(dias), ok = (c) => juntas(conta) || c === conta;
     const camp = new Map();
     const pega = (k, base) => { if (!camp.has(k)) camp.set(k, { gasto: 0, vendido: 0, pedidos: 0, compras_pixel: 0, ...base }); return camp.get(k); };
     for (const r of D.meta) if (set.has(r.data) && ok(r.conta)) { const o = pega(r.campanha_id, { id: r.campanha_id, campanha: r.campanha, conta: r.conta }); o.gasto += r.gasto; o.compras_pixel += r.compras_pixel || 0; }
@@ -466,7 +470,7 @@ details.como ul { margin:10px 0 0; padding-left:18px; display:grid; gap:4px; max
     const D = estado.D, idx = dias.map((d) => D.comVenda.indexOf(d)), seguido = idx.every((v, i) => i === 0 || v === idx[i - 1] + 1);
     return seguido ? dd(dias[0]) + ' a ' + dd(dias[dias.length - 1]) + ' · ' + dias.length + ' dias' : dias.map(dd).join(', ');
   };
-  const nomeConta = () => estado.conta === 'todas' ? 'das duas contas' : 'da conta ' + CONTAS[estado.conta].nome;
+  const nomeConta = () => juntas(estado.conta) ? 'das duas contas' : 'da conta ' + CONTAS[estado.conta].nome;
 
   // ---------- desenho ----------
   function desenhar() {
@@ -493,7 +497,7 @@ details.como ul { margin:10px 0 0; padding-left:18px; display:grid; gap:4px; max
     }
 
     const S = somar(D, estado.dias, estado.conta);
-    $('t-res-per').textContent = '· ' + rotuloPeriodo(estado.dias) + (estado.conta === 'todas' ? '' : ' · ' + CONTAS[estado.conta].nome);
+    $('t-res-per').textContent = '· ' + rotuloPeriodo(estado.dias) + (juntas(estado.conta) ? '' : ' · ' + CONTAS[estado.conta].nome);
     blocoResultado(S);
     blocoContas();
     blocoMapa(S);
@@ -547,7 +551,7 @@ details.como ul { margin:10px 0 0; padding-left:18px; display:grid; gap:4px; max
   }
   function kpisDe(o) {
     return el('div', { class: 'kpis' },
-      kpi('Gasto Meta', brl(o.gasto), estado.conta === 'todas' ? 'Tom ' + brl0(somar(estado.D, estado.dias, 'Tom').tot.gasto) + ' · PremiaPix ' + brl0(somar(estado.D, estado.dias, 'PremiaPix').tot.gasto) : null),
+      kpi('Gasto Meta', brl(o.gasto), juntas(estado.conta) ? 'Tom ' + brl0(somar(estado.D, estado.dias, 'Tom').tot.gasto) + ' · PremiaPix ' + brl0(somar(estado.D, estado.dias, 'PremiaPix').tot.gasto) : null),
       kpi('Vendido na Play55', brl(o.vendido), int(o.pedidos) + ' pedidos confirmados · ticket ' + brl(o.pedidos ? o.vendido / o.pedidos : null)),
       kpi('Comissão (40%)', brl(o.comissao), 'É o que entra para vocês'),
       kpi('ROAS bruto', x2(o.roas), 'Empate em ' + x2(EMPATE_ROAS) + (o.roas != null ? ' · faltam ' + x2(Math.max(0, EMPATE_ROAS - o.roas)) : ''), o.roas == null ? '' : o.roas >= EMPATE_ROAS ? 'ganho' : 'perda'));
@@ -558,7 +562,7 @@ details.como ul { margin:10px 0 0; padding-left:18px; display:grid; gap:4px; max
     const ordem = ['Tom', 'PremiaPix', 'sem'];
     $('contas').replaceChildren(...ordem.map((k) => {
       const o = S.porConta[k], C = CONTAS[k];
-      const fora = estado.conta !== 'todas' && k !== estado.conta;
+      const fora = !juntas(estado.conta) && k !== estado.conta;
       if (k === 'sem') {
         return el('div', { class: 'painel conta' + (fora ? ' apagada' : '') },
           el('div', { class: 'tit' }, el('h3', {}, el('span', { class: 'dot sem' }), C.nome), el('span', { class: 'tag neutra' }, 'Sem gasto')),
@@ -585,7 +589,7 @@ details.como ul { margin:10px 0 0; padding-left:18px; display:grid; gap:4px; max
   const resDisp = (d) => d.gasto == null ? null : r2(d.comissao - d.gasto);
   function blocoDisparos() {
     const ds = estado.D.p.disparos || [];
-    $('sec-disp').hidden = !ds.length || estado.conta === 'Tom' || estado.conta === 'PremiaPix';
+    $('sec-disp').hidden = !ds.length || (estado.conta !== 'todas' && estado.conta !== 'Disparo');
     $('disparos').replaceChildren(...ds.map((d) => {
       const res = resDisp(d), sem = res == null;
       return el('div', { class: 'painel disp' },
@@ -741,7 +745,7 @@ details.como ul { margin:10px 0 0; padding-left:18px; display:grid; gap:4px; max
     });
     const cols = [
       { k: 'data', t: 'Dia', l: 1, f: (v) => dd(v) + ' ' + semana(v) },
-      ...(estado.conta === 'todas' ? [{ k: 'gTom', t: 'Gasto Tom', f: brl }, { k: 'gPP', t: 'Gasto PremiaPix', f: brl }] : []),
+      ...(juntas(estado.conta) ? [{ k: 'gTom', t: 'Gasto Tom', f: brl }, { k: 'gPP', t: 'Gasto PremiaPix', f: brl }] : []),
       { k: 'gasto', t: 'Gasto', f: brl }, { k: 'vendido', t: 'Vendido', f: brl }, { k: 'pedidos', t: 'Pedidos', f: int },
       { k: 'comissao', t: 'Comissão', f: brl }, { k: 'resultado', t: 'Resultado', f: sinal, cor: corRes },
       { k: 'retorno', t: 'Voltou do gasto', html: (r) => r.retorno == null ? '—' : [mini(r), pct(r.retorno)] },
@@ -778,7 +782,7 @@ details.como ul { margin:10px 0 0; padding-left:18px; display:grid; gap:4px; max
           el('div', {}, el('span', {}, 'Resultado'), el('b', { class: corRes(o.resultado) }, sinal(o.resultado))),
           el('div', {}, el('span', {}, 'Voltou do gasto'), el('b', {}, pct(o.retorno) + ' · ROAS ' + x2(o.roas)))),
         el('p', { style: 'margin-top:10px' }, o.gasto > 0 ? 'De cada R$ 1,00 investido voltaram ' + brl(o.retorno) + ' de comissão. ' + (o.resultado < 0 ? 'Para empatar faltaram ' + brl0(o.falta) + ' em vendas.' : 'O período fechou no lucro.') : 'Sem gasto no período.'));
-      if (estado.conta === 'todas') {
+      if (juntas(estado.conta)) {
         sec.append(el('h2', {}, 'Por conta'), tab(['Conta', '', 'Gasto', 'Vendido', 'Comissão', 'Resultado', 'Voltou', 'ROAS'],
           ['Tom', 'PremiaPix', 'sem'].map((k) => { const c = S.porConta[k]; return [CONTAS[k].nome, '', brl(c.gasto), brl(c.vendido), brl(c.comissao), { t: sinal(c.resultado), c: corRes(c.resultado) }, pct(c.retorno), x2(c.roas)]; })));
       }
